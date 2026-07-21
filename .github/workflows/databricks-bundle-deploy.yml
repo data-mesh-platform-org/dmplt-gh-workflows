@@ -62,6 +62,9 @@ jobs:
         uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
+          # When deploy is skipped (no DATABRICKS_TOKEN) uv never runs, so the
+          # cache dir is empty — don't let the cache-save post-step fail the job.
+          ignore-nothing-to-cache: true
 
       - uses: actions/setup-java@v4
         if: inputs.stack == 'scala'
