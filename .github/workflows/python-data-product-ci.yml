@@ -163,7 +163,8 @@ jobs:
   bundle:
     name: Validate Databricks bundle
     runs-on: ubuntu-latest
-    # The organization's deploy identity trusts the `dev` environment only.
+    # The deploy identity trusts this organization's repositories; the `dev`
+    # environment leaves room for protection rules.
     environment: dev
     permissions:
       id-token: write
@@ -174,6 +175,7 @@ jobs:
     env:
       DATABRICKS_AUTH_TYPE: github-oidc
       DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_DEV_CLIENT_ID }}
+      DATABRICKS_TOKEN_AUDIENCE: https://github.com/${{ github.repository_owner }}
     steps:
       - uses: actions/checkout@v4
 

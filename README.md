@@ -44,22 +44,22 @@ The Data Mesh Platform writes both into each product repository:
 
 ## OIDC requirements
 
-The jobs that reach Databricks run in the `dev` environment and authenticate
-with `DATABRICKS_AUTH_TYPE=github-oidc`. They need:
+The jobs that reach Databricks authenticate with
+`DATABRICKS_AUTH_TYPE=github-oidc` and request a GitHub token for the audience
+`https://github.com/<owner>` (`DATABRICKS_TOKEN_AUDIENCE`). The deploy service
+principal's federation policy accepts tokens whose `repository_owner_id` is this
+organization's id, for that audience. They need:
 
 1. The caller grants `permissions: {id-token: write, contents: read}`.
 2. The organization variable `DATABRICKS_DEV_CLIENT_ID`: the application id of
    the deploy service principal (not a secret).
-3. The organization OIDC subject template
-   `include_claim_keys: ["repository_owner", "context"]`, so a job in the `dev`
-   environment presents the subject
-   `repository_owner:data-mesh-platform-org:environment:dev`, which the
-   principal's federation policy trusts.
 
-All three are codified in the platform's Terraform (`infra/terraform/data_plane`
-and `infra/terraform/github_org` in `data-mesh-plt`). Without the variable,
-bundle validation is skipped with a notice and the deploy fails with an error
-naming it. Only the `dev` target has a deploy identity yet.
+Both the principal and the variable are codified in the platform's Terraform
+(`infra/terraform/data_plane` and `infra/terraform/github_org` in
+`data-mesh-plt`). The jobs run in the `dev` environment, which leaves room for
+protection rules. Without the variable, bundle validation is skipped with a
+notice and the deploy fails with an error naming it. Only the `dev` target has a
+deploy identity yet.
 
 ## Developing
 
