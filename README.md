@@ -56,8 +56,9 @@ organization's id, for that audience. They need:
 
 Both the principal and the variable are codified in the platform's Terraform
 (`infra/terraform/data_plane` and `infra/terraform/github_org` in
-`data-mesh-plt`). The jobs run in the `dev` environment, which leaves room for
-protection rules. Without the variable, bundle validation is skipped with a
+`data-mesh-plt`). The jobs run in the `dev` environment,
+but the federation policy does not check environments, so protection rules on
+`dev` do not gate the deploy identity. Without the variable, bundle validation is skipped with a
 notice and the deploy fails with an error naming it. Only the `dev` target has a
 deploy identity yet.
 

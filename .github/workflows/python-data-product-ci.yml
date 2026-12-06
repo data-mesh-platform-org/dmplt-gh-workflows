@@ -163,8 +163,9 @@ jobs:
   bundle:
     name: Validate Databricks bundle
     runs-on: ubuntu-latest
-    # The deploy identity trusts this organization's repositories; the `dev`
-    # environment leaves room for protection rules.
+    # The deploy identity trusts this organization's repositories (claim
+    # repository_owner_id), not an environment: protection rules on `dev` do
+    # not gate it.
     environment: dev
     permissions:
       id-token: write
