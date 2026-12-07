@@ -22,7 +22,7 @@ jobs:
 
       - name: Run tests
         run: |
-          pip install pytest jsonschema pyyaml
+          pip install --require-hashes -r tests/requirements.txt
           pytest tests -q
 
   actionlint:

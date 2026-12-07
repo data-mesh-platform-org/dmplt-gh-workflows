@@ -62,7 +62,24 @@ but the federation policy does not check environments, so protection rules on
 notice and the deploy fails with an error naming it. Only the `dev` target has a
 deploy identity yet.
 
+Because the policy trusts every repository of the organization, any job that can
+mint an OIDC token can deploy. Only the `bundle` and `deploy` jobs request
+`id-token: write`; every other job declares `contents: read`, so nothing it
+installs (the product's dependencies, the validation script's) can reach
+Databricks. `tests/test_workflows.py` enforces it.
+
 ## Developing
 
-`self-test.yml` runs `pytest tests` (the validation script) and `actionlint` on
-every pull request.
+`self-test.yml` runs `pytest tests` (the validation script and the workflow
+rules) and `actionlint` on every pull request.
+
+The product CIs install the validation script's dependencies from
+`scripts/requirements.txt`, pinned with hashes (`pip install --require-hashes`),
+so a new release on PyPI never runs in a product's CI unreviewed. The self test
+installs `tests/requirements.txt`, constrained to the same versions. To update
+them, edit the `.in` files if needed and run, from the repository root:
+
+```bash
+uv pip compile --universal --generate-hashes --python-version 3.12 scripts/requirements.in -o scripts/requirements.txt
+uv pip compile --universal --generate-hashes --python-version 3.12 tests/requirements.in -c scripts/requirements.txt -o tests/requirements.txt
+```

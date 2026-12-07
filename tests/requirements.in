@@ -1,0 +1,4 @@
+# This repository's own tests, on the versions the product CIs install.
+# Regenerate: see the README, section Developing.
+-r ../scripts/requirements.in
+pytest

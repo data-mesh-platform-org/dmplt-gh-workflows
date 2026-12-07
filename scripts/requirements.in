@@ -1,0 +1,4 @@
+# Runtime of scripts/validate_odps.py, installed by the product CIs.
+# Regenerate: see the README, section Developing.
+jsonschema
+pyyaml
