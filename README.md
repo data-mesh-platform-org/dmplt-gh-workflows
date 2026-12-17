@@ -32,8 +32,9 @@ The Data Mesh Platform writes both into each product repository:
   SHA-256 the platform validates its export with) and the prose rules the schema
   lacks: at least one output port, and a status among `proposed`, `draft`,
   `active`, `deprecated`, `retired`.
-- `.dmplt/platform.yaml`: product id, tier and implementation. The tier sets
-  the gates:
+- `.dmplt/platform.yaml`: product id, tier and implementation, and, once the
+  repository deploys as its domain, `domain_id` and `databricks.dev.client_id`
+  (read by `scripts/platform_value.py`). The tier sets the gates:
 
 | Tier | Coverage gate | Security scan |
 |------|--------------|---------------|
@@ -46,27 +47,37 @@ The Data Mesh Platform writes both into each product repository:
 
 The jobs that reach Databricks authenticate with
 `DATABRICKS_AUTH_TYPE=github-oidc` and request a GitHub token for the audience
-`https://github.com/<owner>` (`DATABRICKS_TOKEN_AUDIENCE`). The deploy service
-principal's federation policy accepts tokens whose `repository_owner_id` is this
-organization's id, for that audience. They need:
+`https://github.com/<owner>` (`DATABRICKS_TOKEN_AUDIENCE`). The caller grants
+`permissions: {id-token: write, contents: read}`.
 
-1. The caller grants `permissions: {id-token: write, contents: read}`.
-2. The organization variable `DATABRICKS_DEV_CLIENT_ID`: the application id of
-   the deploy service principal (not a secret).
+**Which principal (v2.1).** The client id comes from the repository's
+`.dmplt/platform.yaml`, `databricks.dev.client_id`: the principal of the product's
+domain. Its federation policy accepts only tokens whose subject is
+`repository_owner_id:<org id>:repo_property_dmplt_domain:<domain id>:environment:dev`.
+The platform sets the repository's `dmplt_domain` custom property (which only
+organization actors can edit) and opts the repository in to the organization's
+subject template, so editing `platform.yaml` to name another domain's principal
+gets the token refused. The `descriptor` job (CI) and the `identity` job (deploy)
+read the value with `contents: read` only, then pass it to the `bundle` or
+`deploy` job.
 
-Both the principal and the variable are codified in the platform's Terraform
-(`infra/terraform/data_plane` and `infra/terraform/github_org` in
-`data-mesh-plt`). The jobs run in the `dev` environment,
-but the federation policy does not check environments, so protection rules on
-`dev` do not gate the deploy identity. Without the variable, bundle validation is skipped with a
-notice and the deploy fails with an error naming it. Only the `dev` target has a
-deploy identity yet.
+**Fallback until every repository has moved.** A repository whose
+`platform.yaml` has no client id (scaffolded before domain identities, and not
+yet moved with "Move to domain identity" on the platform) deploys as the
+organization's principal, the organization variable `DATABRICKS_DEV_CLIENT_ID`.
+That principal's policy accepts every repository of the organization
+(`repository_owner_id`) and checks no environment. Without either, bundle
+validation is skipped with a notice and the deploy fails with an error naming
+both. The fallback goes away in v2.2, once no repository uses it.
 
-Because the policy trusts every repository of the organization, any job that can
-mint an OIDC token can deploy. Only the `bundle` and `deploy` jobs request
-`id-token: write`; every other job declares `contents: read`, so nothing it
-installs (the product's dependencies, the validation script's) can reach
-Databricks. `tests/test_workflows.py` enforces it.
+The principals, policies and the variable are codified in the platform's
+Terraform (`infra/terraform/domain_identities`, `data_plane` and `github_org` in
+`data-mesh-plt`). Only the `dev` target has a deploy identity yet.
+
+Only the `bundle` and `deploy` jobs request `id-token: write`; every other job
+declares `contents: read`, so nothing it installs (the product's dependencies,
+the validation script's) can reach Databricks. `tests/test_workflows.py`
+enforces it.
 
 ## Developing
 
