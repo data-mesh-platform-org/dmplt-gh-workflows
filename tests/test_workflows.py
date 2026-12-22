@@ -110,3 +110,37 @@ def test_the_client_id_is_read_by_a_job_that_cannot_mint_a_token():
         oidc = "deploy" if reader == "identity" else "bundle"
         needs = workflow[oidc]["needs"]
         assert reader in ([needs] if isinstance(needs, str) else needs), name
+
+
+def steps_using(job, action):
+    return [
+        step for step in job["steps"] if step.get("uses", "").startswith(f"{action}@")
+    ]
+
+
+def test_the_python_tests_choose_their_java():
+    # The products' tests start a local Spark, and Spark 4.0 runs on Java 17 or
+    # 21 only. The runner image's default Java moves without notice.
+    path = WORKFLOWS / "python-data-product-ci.yml"
+    # YAML 1.1 reads the key `on` as the boolean True.
+    trigger = yaml.safe_load(path.read_text(encoding="utf-8"))[True]
+    assert trigger["workflow_call"]["inputs"]["java-version"]["default"] == "17"
+
+    java = steps_using(jobs(path.name)["test"], "actions/setup-java")
+    assert [step["with"]["java-version"] for step in java] == [
+        "${{ inputs.java-version }}"
+    ]
+
+
+def test_the_uv_cache_accepts_a_product_without_a_lock_file():
+    # setup-uv fails the job when its cache pattern matches no file, and a
+    # freshly generated product has no uv.lock.
+    caches = {
+        key: step["with"].get("cache-dependency-glob", "")
+        for key, job in jobs("python-data-product-ci.yml").items()
+        for step in steps_using(job, "astral-sh/setup-uv")
+        if (step.get("with") or {}).get("enable-cache")
+    }
+    assert caches.keys() == {"lint", "test", "security"}
+    for key, glob in caches.items():
+        assert glob.split() == ["**/uv.lock", "**/pyproject.toml"], key
