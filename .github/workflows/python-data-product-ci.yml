@@ -26,6 +26,10 @@ on:
       python-version:
         type: string
         default: "3.12"
+      java-version:
+        description: Java for the local Spark of the tests. Spark 4.0 runs on 17 or 21.
+        type: string
+        default: "17"
 
 jobs:
   descriptor:
@@ -96,6 +100,10 @@ jobs:
         uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
+          # A product without uv.lock still has a file to key the cache by.
+          cache-dependency-glob: |
+            **/uv.lock
+            **/pyproject.toml
 
       - name: Install dependencies
         run: uv sync --extra dev
@@ -122,10 +130,21 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
 
+      # The runner's default Java changes with its image, and Spark refuses a
+      # version it does not support.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+
       - name: Install uv
         uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
+          # A product without uv.lock still has a file to key the cache by.
+          cache-dependency-glob: |
+            **/uv.lock
+            **/pyproject.toml
 
       - name: Install dependencies
         run: uv sync --extra dev
@@ -169,6 +188,10 @@ jobs:
         uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
+          # A product without uv.lock still has a file to key the cache by.
+          cache-dependency-glob: |
+            **/uv.lock
+            **/pyproject.toml
 
       - name: Install dependencies
         run: uv sync --extra dev
